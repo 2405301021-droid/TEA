@@ -11,6 +11,8 @@ const path = require('node:path');
 
 const FRONTEND_DIR = path.join(__dirname, '..', 'frontend');
 const MAX_BODY_BYTES = 10 * 1024;
+// Cloudflare site that is allowed to call this API (CORS)
+const ALLOWED_ORIGIN = 'https://shy-sound-bf35.2405301021.workers.dev';
 const TOPICS = ['General question', 'Office or bulk order', 'Event booking'];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -155,7 +157,16 @@ function createServer(options = {}) {
   return http.createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
-      if (pathname.startsWith('/api/')) return await handleApi(req, res, pathname);
+      if (pathname.startsWith('/api/')) {
+        res.setHeader('Vary', 'Origin');
+        if (req.headers.origin === ALLOWED_ORIGIN) res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+        // The browser sends an OPTIONS check before posting JSON from another site
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' });
+          return res.end();
+        }
+        return await handleApi(req, res, pathname);
+      }
       return await serveStatic(req, res, pathname);
     } catch (err) {
       console.error(err);
