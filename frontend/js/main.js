@@ -2,6 +2,9 @@
 (function () {
   'use strict';
 
+  // On Cloudflare, call the backend on Render. Elsewhere, use the same site.
+  var API = location.hostname.endsWith('.workers.dev') ? 'https://tea-7c7c.onrender.com' : '';
+
   // ---- Mobile navigation
   var toggle = document.querySelector('.nav-toggle');
   var nav = document.getElementById('nav');
@@ -38,7 +41,7 @@
   }
   var container = document.querySelector('.menu-group') && document.querySelector('.menu-group').parentNode;
   if (container) {
-    fetch('/api/menu').then(function (r) {
+    fetch(API + '/api/menu').then(function (r) {
       if (!r.ok) throw new Error('menu request failed');
       return r.json();
     }).then(function (menu) {
@@ -102,7 +105,7 @@
       };
       var button = form.querySelector('button[type="submit"]');
       button.disabled = true;
-      fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      fetch(API + '/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
         .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
         .then(function (res) {
           if (res.ok) {
